@@ -81,7 +81,8 @@ reason, so a host can page on a configuration fault and merely count a forgery.
   (Xdebug or PCOV), which is not present locally and CI runs with `coverage: none`. The
   suite's assertion strength is therefore unmeasured. Adding PCOV to one CI cell would
   close this.
-- **Not released.** No tag, no Packagist submission, no GitHub repository yet.
+- **Not on Packagist.** Tagged and released on GitHub as v0.1.0; the Packagist
+  submission is a separate, explicitly-authorised step and has not been made.
 
 ## Standards audit
 

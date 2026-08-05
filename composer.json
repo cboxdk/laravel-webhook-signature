@@ -56,7 +56,7 @@
             "providers": ["Cbox\\WebhookSignature\\WebhookSignatureServiceProvider"],
             "aliases": { "Webhooks": "Cbox\\WebhookSignature\\Facades\\Webhooks" }
         },
-        "branch-alias": { "dev-main": "1.0.x-dev" }
+        "branch-alias": { "dev-main": "0.1.x-dev" }
     },
     "minimum-stability": "dev",
     "prefer-stable": true,

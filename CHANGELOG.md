@@ -4,7 +4,11 @@ All notable changes to this package are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project adheres to
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
+## [0.1.0] - 2026-08-05
+
+First release. The API is settled but the version stays in 0.x while it is proven
+against real traffic — note that Composer's caret excludes 0.2 from `^0.1`, so a minor
+bump requires consumers to widen their constraint.
 
 ### Security
 
@@ -50,3 +54,5 @@ All notable changes to this package are documented here. The format follows
   `stripe/stripe-php`, `shopify/shopify-api`, `mailgun/mailgun-php`, the Standard Webhooks
   reference library, the openssl CLI, and the signer already deployed in the Cbox billing
   service.
+
+[0.1.0]: https://github.com/cboxdk/laravel-webhook-signature/releases/tag/v0.1.0
