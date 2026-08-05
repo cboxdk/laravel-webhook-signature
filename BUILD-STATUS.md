@@ -11,7 +11,9 @@ All green as of the last commit:
 |---|---|
 | `pint --test` | pass |
 | `phpstan analyse` (level max, larastan) | pass, no baseline, no ignores |
-| `pest` | 179 passed, including architecture rules |
+| `pest` | 187 passed, including architecture rules |
+| coverage (CI, PCOV) | **95.3%**, gated at 90 |
+| mutation score (CI) | **71.1%** — 684 tested, 282 survived, reported not gated |
 | `composer audit --no-dev` | no advisories |
 | `composer license-check` | 73 production dependencies, all permissive |
 | `composer sbom` | CycloneDX 1.5, committed, not stale |
@@ -56,10 +58,20 @@ reason, so a host can page on a configuration fault and merely count a forgery.
 
 ## Open
 
-- **No coverage measurement at all.** Not just mutation testing: nothing reports which
-  lines the 179 tests actually reach, because CI runs `coverage: none` and no coverage
-  driver is installed locally. Adding PCOV to one matrix cell would give both a coverage
-  number and mutation testing.
+- **Mutation score is 71.1%, against 95.3% line coverage.** The suite executes almost
+  everything and constrains rather less. The 282 surviving mutations are not evenly
+  spread — roughly 45% sit in the two console commands and the testing trait, where a
+  survivor usually means an unasserted output string rather than unconstrained logic. The
+  ones that matter cluster in `HmacScheme` (22), `WebhookSignatureManager` (18) and
+  `StandardWebhooksScheme` (17).
+
+  The window-boundary survivors in `Support\Timestamp` are closed: mutation testing found
+  that the suite only ever tested "well inside" and "well outside" the tolerance window, so
+  an off-by-one on either edge survived — which would silently widen or narrow the replay
+  window. Both edges and a zero tolerance are now pinned exactly.
+
+  The rest is measured and open. The threshold is deliberately not gated yet: setting it at
+  71% would enshrine the current state as the target.
 - **Replay-guard concurrency is unproven.** `CacheReplayGuard` relies on `add()` being a
   store-level compare-and-set; the tests prove the semantics but cannot reproduce two
   simultaneous deliveries in one process. The claim rests on the cache driver's contract.

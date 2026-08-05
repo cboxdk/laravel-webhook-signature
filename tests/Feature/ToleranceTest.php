@@ -95,3 +95,45 @@ it('can have the window disabled for a replay of recorded traffic', function () 
 
     expect($verified->timestamp)->toBe(1_600_000_000);
 });
+
+it('treats the window as inclusive at both edges, exactly', function (int $offset, bool $accepted) {
+    // Mutation testing surfaced these: incrementing or decrementing the boundary in
+    // Support\Timestamp survived, because the suite only ever tested "well inside" and
+    // "well outside". An off-by-one here silently widens or narrows the replay window.
+    $signedAt = 1_700_000_000;
+    $verify = fn (): mixed => (new StripeScheme)->verify(
+        stripeMessage('{"id":"evt_1"}', $signedAt, 'secret'),
+        SecretSet::of('secret'),
+        new VerificationContext(now: $signedAt + $offset, toleranceSeconds: 300),
+    );
+
+    $accepted
+        ? expect($verify()->timestamp)->toBe($signedAt)
+        : expect($verify)->toThrow(SignatureVerificationFailed::class);
+})->with([
+    'one second inside the past edge' => [299, true],
+    'exactly on the past edge' => [300, true],
+    'one second past the past edge' => [301, false],
+    'one second inside the future edge' => [-299, true],
+    'exactly on the future edge' => [-300, true],
+    'one second past the future edge' => [-301, false],
+    'signed at this very instant' => [0, true],
+]);
+
+it('applies a zero tolerance as exactly zero, not as no window', function () {
+    // A window of 0 must mean "this instant only" — reading it as "unlimited" would turn
+    // the strictest configuration into the weakest.
+    $signedAt = 1_700_000_000;
+
+    expect((new StripeScheme)->verify(
+        stripeMessage('{}', $signedAt, 'secret'),
+        SecretSet::of('secret'),
+        new VerificationContext(now: $signedAt, toleranceSeconds: 0),
+    )->timestamp)->toBe($signedAt);
+
+    expect(fn () => (new StripeScheme)->verify(
+        stripeMessage('{}', $signedAt, 'secret'),
+        SecretSet::of('secret'),
+        new VerificationContext(now: $signedAt + 1, toleranceSeconds: 0),
+    ))->toThrow(SignatureVerificationFailed::class);
+});
