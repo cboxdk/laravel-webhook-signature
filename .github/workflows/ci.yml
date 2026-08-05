@@ -55,9 +55,12 @@ jobs:
       - name: Coverage
         run: vendor/bin/pest --coverage --min=90
       - name: Mutation testing
+        # --everything because this package has no natural per-test class mapping: the
+        # schemes are exercised by vector, round-trip and tampering suites that each span
+        # several classes, so scoping mutations per test file would understate coverage.
         # Reported, not yet gated: the threshold is set once the real score is known,
-        # rather than guessed and then quietly lowered when it fails.
-        run: vendor/bin/pest --mutate --covered-only --parallel
+        # rather than guessed and then quietly lowered the first time it fails.
+        run: vendor/bin/pest --mutate --everything --covered-only --parallel
         continue-on-error: true
 
   # The SBOM is asserted against the COMMITTED lock, in its own job.
