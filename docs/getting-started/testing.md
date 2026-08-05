@@ -99,6 +99,26 @@ $this->postSignedWebhook('/webhooks/stripe', 'stripe', $payload)->assertUnauthor
 cannot enforce single use across more than one node. In a test there is one process, so it
 is exactly right.
 
+## Testing outbound deliveries
+
+Assert what was *sent*, by verifying it — not by checking that a header exists:
+
+```php
+Http::fake();
+
+Http::webhookSignature('outbound')->post('https://example.test/hook', ['event' => 'ping']);
+
+Http::assertSent(function (Request $request) {
+    Webhooks::verify('outbound', WebhookMessage::make($request->body(), $request->headers()));
+
+    return true;
+});
+```
+
+If the signing ever covered something other than what went on the wire, that verification
+throws. Asserting `$request->hasHeader('X-Cbox-Signature')` would pass in exactly the case
+you care about catching.
+
 ## Helpers
 
 | Helper | Purpose |

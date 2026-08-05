@@ -9,18 +9,26 @@ description: Pure schemes, configured endpoints, and one place where cryptograph
 Three layers, with a deliberate split between what is cryptographic and what is policy.
 
 ```
-Request ──► VerifyWebhookSignature (middleware)
-              │
-              └─► Webhooks (manager)          ── resolves the endpoint: secrets, window, replay
-                    │
-                    ├─► SignatureScheme       ── pure: bytes in, verdict out
-                    │     └─► Hmac            ── the only place a MAC is computed or compared
-                    │
-                    └─► ReplayGuard           ── single-use enforcement, if enabled
-                          │
-                          ▼
-                    VerifiedWebhook           ── the only successful outcome
+inbound   Request ──► VerifyWebhookSignature (route middleware)
+                        │
+                        └─► Webhooks (manager) ── endpoint: secrets, window, replay
+                              │
+                              ├─► SignatureScheme  ── pure: bytes in, verdict out
+                              │     └─► Hmac       ── the only place a MAC is computed or compared
+                              │
+                              └─► ReplayGuard      ── single-use enforcement, if enabled
+                                    │
+                                    ▼
+                              VerifiedWebhook      ── the only successful outcome
+
+outbound  Http::webhookSignature() ──► SignRequestMiddleware (Guzzle middleware)
+                                         │
+                                         └─► Webhooks (manager) ──► SignatureScheme::sign()
 ```
+
+Both directions go through the same manager and the same scheme object, so the canonical
+string is written once. When signing and verification live in separate classes — or separate
+packages — they drift, and the drift shows up as deliveries your own receiver rejects.
 
 ## Schemes are pure
 
@@ -58,6 +66,21 @@ partially-trusted intermediate state, so a caller cannot act on a payload that w
 proven. The same rule applies at the configuration layer: an unknown scheme or endpoint
 throws rather than falling back to a default, because quietly verifying traffic under the
 wrong scheme is worse than an outage.
+
+## Outbound signing happens at send time
+
+`SignRequestMiddleware` is Guzzle middleware rather than a helper the caller invokes. That
+placement is the design.
+
+Signing at the call site means the encoded body has to live in a variable and be handed to
+two places — the signer and the client — where they can silently diverge. Signing from
+inside the client means the middleware reads the finished PSR-7 request: the body is the
+exact byte string about to go on the wire, and the URI is the one about to be dialled. There
+is no second copy to fall out of step with the first, and URL-signing schemes like Twilio
+work correctly without the caller doing anything special.
+
+It is the same reasoning that puts inbound verification in middleware rather than in each
+controller: the check belongs where the bytes are, not where someone remembered to call it.
 
 ## Contracts, not classes
 

@@ -53,9 +53,12 @@ dogfooded by this suite.
 - **Conformance coverage is uneven.** `stripe`, `shopify`, `mailgun`, `cbox` and the
   generic driver have round-trip and tampering coverage but no third-party-produced vector.
   Documented in `docs/security/conformance.md`. Captured genuine deliveries would close it.
-- **`guzzlehttp/promises` and `psr/http-message` are referenced but not declared** in
-  `composer.json`. Both arrive with Laravel's HTTP client, and the middleware classes only
-  load when the macro is used, so nothing breaks — but the dependency graph is not strictly
-  honest. Mirrors `cboxdk/laravel-ssrf`, which does the same. Adding them is a decision for
-  Sylvester, per the no-unconfirmed-dependencies rule.
 - **Not released.** No tag, no Packagist submission, no GitHub repository yet.
+
+## Resolved
+
+- **Dependency graph is honest.** `guzzlehttp/promises` and `psr/http-message` are now
+  declared, since the outbound middleware type-hints against them. Both were already
+  resolved as production dependencies via Laravel's HTTP client, so the tree did not change
+  — only the declaration. Note this diverges from `cboxdk/laravel-ssrf`, which references
+  the same interfaces without declaring them; that is a gap there, not a pattern to keep.

@@ -102,9 +102,11 @@ The package reads only what its own config file references:
 
 Secrets are referenced by whatever names you choose in your own `endpoints` block.
 
-## Middleware
+## What the package registers
 
-Registered as the alias `webhook.signature`, taking the endpoint name as its parameter:
+### Route middleware
+
+Aliased as `webhook.signature`, taking the endpoint name as its parameter:
 
 ```php
 ->middleware('webhook.signature:github')
@@ -113,3 +115,26 @@ Registered as the alias `webhook.signature`, taking the endpoint name as its par
 Responses on refusal: **401** for anything the caller got wrong, **500** when the failure is
 our own configuration — so a provider retries a misconfigured receiver instead of
 discarding events it delivered correctly.
+
+### HTTP client macro
+
+`Http::webhookSignature($endpoint, ?int $timestamp = null)` returns a `PendingRequest` that
+signs whatever it finally sends:
+
+```php
+Http::webhookSignature('outbound')->post($subscriber->url, $payload);
+```
+
+Registered only if nothing else has claimed the name, so an application macro of the same
+name keeps precedence.
+
+### Console command
+
+`php artisan webhook:sign {endpoint}` prints the headers — or, with `--curl`, a runnable
+command — for a payload signed with the endpoint's real secret.
+
+### Facade
+
+`Webhooks` (`Cbox\WebhookSignature\Facades\Webhooks`), aliased by package discovery. Use it
+for the cases the macro and the middleware do not cover: verifying something other than the
+current request, or signing with a per-subscriber secret.

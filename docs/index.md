@@ -10,8 +10,12 @@ Prove that an inbound webhook really came from the provider it claims to, across
 provider you receive from, with one API.
 
 ```php
+// receiving
 Route::post('/webhooks/github', GithubController::class)
     ->middleware('webhook.signature:github');
+
+// sending
+Http::webhookSignature('outbound')->post($subscriber->url, $payload);
 ```
 
 ## What this is
@@ -51,6 +55,9 @@ in a different case than the documentation shows.
   atomically, so an endpoint holds a *set* of live secrets and reports which one verified.
 - **Replay defence.** Timestamp binding where the provider supports it, plus optional
   single-use enforcement against a shared store.
+- **Outbound signing at send time.** `Http::webhookSignature()` signs the request from
+  inside the client, so the bytes that are signed are the bytes that are sent — the caller
+  never holds an encoded body that can drift from what the client transmits.
 - **A typed failure reason** on every refusal, so "our secret is missing" is
   distinguishable from "someone sent a bad signature" in your logs and your alerts.
 - **Testing helpers** that sign with the production code path, so a test never has to

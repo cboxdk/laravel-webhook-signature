@@ -100,6 +100,19 @@ php artisan webhook:sign github --body='{"action":"opened"}' --curl
 
 Prints a runnable curl command signed with the endpoint's real secret.
 
+## 7. Send signed webhooks of your own
+
+Declare an endpoint the same way, then:
+
+```php
+Http::webhookSignature('outbound')->post($subscriber->url, $payload);
+```
+
+That is the whole API — no headers to attach and no encoded body to keep in a variable. The
+signature is applied by middleware inside the HTTP client, at the moment the request goes
+out, so what is signed is by construction what is sent. See
+[sending signed webhooks](cookbook/sending.md).
+
 ## Next
 
 - [Choose a scheme](core-concepts/schemes.md) for your provider, or

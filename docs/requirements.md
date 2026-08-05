@@ -18,10 +18,17 @@ an aspiration.
 | `illuminate/contracts` | `^12.0 \|\| ^13.0` |
 | `illuminate/http` | `^12.0 \|\| ^13.0` |
 | `illuminate/support` | `^12.0 \|\| ^13.0` |
+| `guzzlehttp/promises` | `^2.0 \|\| ^3.0` |
+| `psr/http-message` | `^1.1 \|\| ^2.0` |
 | `psr/log` | `^3.0` |
 
 Both the current and the previous Laravel major are supported, so the package installs on
 an application that has not migrated yet.
+
+The two HTTP packages are interface-only and arrive with Laravel's HTTP client anyway; they
+are declared because the outbound signing middleware type-hints against them, and a package
+should require what it references rather than rely on someone else's tree. The classes that
+use them load only when `Http::webhookSignature()` is called.
 
 No cryptography library is required. Signatures use PHP's own `hash_hmac()` and
 `hash_equals()`, which are part of the standard `hash` extension and enabled by default —
