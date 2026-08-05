@@ -35,16 +35,32 @@ jobs:
         run: composer audit --no-dev
       - name: License compliance
         run: composer license-check
-      # The SBOM is derived from composer.lock, which differs per Laravel major,
-      # so only assert freshness on the canonical cell (latest major).
+
+  # The SBOM is asserted against the COMMITTED lock, in its own job.
+  #
+  # It cannot live in the matrix above: those cells run `composer update` on purpose, to
+  # prove the declared version ranges still resolve. That means they resolve to whatever
+  # is newest on the day, so a committed SBOM would drift the moment any dependency
+  # publishes a patch — turning an unrelated upstream release into a red build, which
+  # trains everyone to ignore the check that is supposed to catch a dependency change.
+  supply-chain:
+    runs-on: ubuntu-latest
+    name: SBOM
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: "8.4"
+          coverage: none
+          tools: composer:v2
+      - name: Install from the committed lock
+        run: composer install --no-interaction --no-progress --prefer-dist
       - name: SBOM is up to date
-        if: matrix.php == '8.4' && matrix.testbench == '^11.0'
         run: |
           composer sbom
           git diff --exit-code sbom.json \
             || (echo "::error::sbom.json is stale — run 'composer sbom' and commit the result." && exit 1)
       - name: Upload SBOM
-        if: matrix.php == '8.4' && matrix.testbench == '^11.0'
         uses: actions/upload-artifact@v4
         with:
           name: sbom-cyclonedx
