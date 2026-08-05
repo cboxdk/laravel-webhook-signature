@@ -18,7 +18,7 @@ use Cbox\WebhookSignature\ValueObjects\WebhookMessage;
  */
 it('ships the expected drivers', function () {
     expect(app(SchemeRegistry::class)->names())->toBe([
-        'cbox', 'github', 'mailgun', 'shopify', 'slack', 'standard-webhooks', 'stripe', 'twilio',
+        'cbox', 'github', 'mailgun', 'postal', 'shopify', 'slack', 'standard-webhooks', 'stripe', 'twilio',
     ]);
 });
 

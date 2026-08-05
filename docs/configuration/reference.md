@@ -42,6 +42,10 @@ signatures.
 'secrets' => ['new' => 'secret-b', 'old' => 'secret-a'],   // preferred
 ```
 
+For an **asymmetric** scheme (`postal`) these hold PEM **public keys** rather than shared
+secrets. They are not confidential and cannot be used to sign, but they rotate the same way,
+so the shape is the same.
+
 A list because [rotation is not atomic](../core-concepts/secret-rotation.md). Labels are
 reported back as `VerifiedWebhook::$secretId`, which is how you know when the old secret can
 safely be removed.

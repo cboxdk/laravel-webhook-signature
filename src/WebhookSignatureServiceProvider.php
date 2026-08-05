@@ -20,6 +20,7 @@ use Cbox\WebhookSignature\Schemes\CboxScheme;
 use Cbox\WebhookSignature\Schemes\GithubScheme;
 use Cbox\WebhookSignature\Schemes\HmacScheme;
 use Cbox\WebhookSignature\Schemes\MailgunScheme;
+use Cbox\WebhookSignature\Schemes\PostalScheme;
 use Cbox\WebhookSignature\Schemes\ShopifyScheme;
 use Cbox\WebhookSignature\Schemes\SlackScheme;
 use Cbox\WebhookSignature\Schemes\StandardWebhooksScheme;
@@ -143,6 +144,7 @@ class WebhookSignatureServiceProvider extends ServiceProvider
             new StandardWebhooksScheme,
             new TwilioScheme,
             new MailgunScheme,
+            new PostalScheme,
             new CboxScheme,
         ];
     }

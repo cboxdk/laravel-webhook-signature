@@ -80,6 +80,13 @@ Every comparison uses `hash_equals`, which does not short-circuit on the first d
 byte. A `===` comparison leaks the length of the matching prefix through timing, and a
 patient attacker can walk a forged MAC out of that one byte at a time.
 
+## Asymmetric schemes rotate too
+
+For `postal` the configured values are PEM **public keys** rather than shared secrets. They
+are not confidential, but the rotation problem is identical — the installation's key changes
+and the receiver has to accept both until it has — so the same set, the same labels, and the
+same `secretId` signal apply.
+
 ## Configuration shapes
 
 ```php

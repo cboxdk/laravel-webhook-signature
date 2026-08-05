@@ -9,8 +9,10 @@ All notable changes to this package are documented here. The format follows
 ### Added
 
 - Verification-only webhook signature checking, with no migrations, models or queued jobs.
-- Eight bundled schemes: `github`, `stripe`, `slack`, `shopify`, `standard-webhooks`,
-  `twilio`, `mailgun`, `cbox`.
+- Nine bundled schemes: `github`, `stripe`, `slack`, `shopify`, `standard-webhooks`,
+  `twilio`, `mailgun`, `postal`, `cbox`. `postal` is asymmetric — an RSA signature verified
+  against a public key — with the SHA-256 header taking precedence outright so a failed
+  check cannot be downgraded to the legacy SHA-1 header.
 - A generic HMAC driver, so a provider that is not bundled can be described in
   configuration — validated strictly, never silently defaulted.
 - Secret rotation: an endpoint holds a set of live secrets, all evaluated without an early
@@ -24,5 +26,9 @@ All notable changes to this package are documented here. The format follows
   middleware so the signed bytes are the sent bytes.
 - `InteractsWithWebhookSignatures` test trait, an `ArrayReplayGuard` and a `FrozenClock`.
 - `php artisan webhook:sign` for exercising a local endpoint with a real signature.
-- Conformance tests against signatures published by GitHub, Slack, Standard Webhooks and
-  Twilio, plus RFC 4231 vectors for the HMAC primitive.
+- Conformance tests for every bundled scheme against a signature produced by an
+  implementation other than this one: the worked examples GitHub, Slack, Standard Webhooks
+  and Twilio publish, RFC 4231 vectors for the HMAC primitive, and captured signatures from
+  `stripe/stripe-php`, `shopify/shopify-api`, `mailgun/mailgun-php`, the Standard Webhooks
+  reference library, the openssl CLI, and the signer already deployed in the Cbox billing
+  service.

@@ -115,6 +115,25 @@ the body. Note that Mailgun signs a timestamp and a token, not the payload, so t
 signature proves the delivery is genuinely Mailgun's but says nothing about the event data
 being unmodified beyond that.
 
+## Postal
+
+```php
+'postal' => [
+    'scheme'  => 'postal',
+    'secrets' => [env('POSTAL_WEBHOOK_PUBLIC_KEY')],   // a PEM public key, not a secret
+],
+```
+
+Copy the public key from your Postal installation's web interface, or fetch it from its
+API. It is a public key: it is not confidential, and it cannot be used to forge a delivery.
+Paste the full PEM including the `-----BEGIN PUBLIC KEY-----` lines.
+
+Verify-only — the package cannot sign Postal deliveries, because signing requires the
+installation's private key, which is the property that makes the scheme worth having.
+
+If your Postal installation rotates its key, list both while the change lands; the same
+rotation rules apply as for shared secrets.
+
 ## Anything else
 
 Describe it in config with the [generic HMAC driver](../extension-points/custom-schemes.md).

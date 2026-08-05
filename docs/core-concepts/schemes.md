@@ -6,8 +6,10 @@ description: Every bundled provider, what it signs, and the detail that trips pe
 
 # Schemes
 
-A scheme is one provider's convention. All of them compute an HMAC; what differs is the
-canonical string, the digest, the encoding, and where the pieces live on the wire.
+A scheme is one provider's convention. Most compute an HMAC over a shared secret; what
+differs is the canonical string, the digest, the encoding, and where the pieces live on the
+wire. One — Postal — is asymmetric, and verifies an RSA signature against a public key
+instead.
 
 | Name | Header(s) | Signed bytes | Digest | Encoding | Window |
 |---|---|---|---|---|---|
@@ -18,6 +20,7 @@ canonical string, the digest, the encoding, and where the pieces live on the wir
 | `standard-webhooks` | `webhook-id`, `webhook-timestamp`, `webhook-signature` | `{id}.{t}.{body}` | SHA-256 | base64 | 300s |
 | `twilio` | `X-Twilio-Signature` | URL + sorted params | SHA-1 | base64 | none |
 | `mailgun` | *(in the body)* | `{t}{token}` | SHA-256 | hex | 300s |
+| `postal` | `X-Postal-Signature-256`, `X-Postal-Signature` | body (**RSA**, public key) | SHA-256 / SHA-1 | base64 | none |
 | `cbox` | `X-Cbox-Signature`, `X-Cbox-Timestamp` | `{t}.{body}` | SHA-256 | hex | 300s |
 
 "Window" is the scheme's default tolerance. A scheme that binds no timestamp reports
@@ -102,6 +105,26 @@ signing is a separate interface that this scheme does not implement.
 What the signature proves is that Mailgun issued *this token at this time*. The payload
 itself is not signed. The token is therefore the only meaningful replay key, and it is what
 the scheme surfaces as the event id.
+
+## Postal
+
+The odd one in a different way from Twilio: Postal signs the raw body with its server's
+**private** key, and you verify with the matching public key published by that
+installation. It is why this package is named for signatures rather than for HMAC.
+
+The value you configure under `secrets` is therefore a public key, not a secret. It is not
+confidential, and holding it does not let you forge a delivery — which is the point, and
+also why this scheme cannot sign.
+
+Postal sends two headers: `X-Postal-Signature-256` (RSA-SHA256) and the older
+`X-Postal-Signature` (RSA-SHA1). **When the SHA-256 header is present it is the only one
+checked.** Falling back to SHA-1 after a failed SHA-256 check would let an attacker who can
+strip or corrupt one header pick the weaker algorithm — the downgrade the newer header
+exists to close. SHA-1 is honoured only when no SHA-256 header arrives at all, so
+installations that have not upgraded still work.
+
+No timestamp is bound and Postal sends no delivery id, so there is no window and single-use
+enforcement falls back to a digest of the signature.
 
 ## Cbox
 

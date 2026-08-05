@@ -30,8 +30,8 @@ to fit around rather than something you drop in.
 
 ## What it handles that a hand-rolled verifier does not
 
-Every provider computes an HMAC. What differs — and what breaks integrations — is
-everything around it:
+Most providers compute an HMAC; Postal signs asymmetrically with a private key. What
+differs — and what breaks integrations — is everything around it:
 
 | Provider | Signed bytes | Digest | Encoding |
 |---|---|---|---|
@@ -42,12 +42,14 @@ everything around it:
 | Standard Webhooks | `{id}.{timestamp}.{body}` | SHA-256 | base64 |
 | Twilio | **URL + sorted parameters** | **SHA-1** | base64 |
 | Mailgun | `{timestamp}{token}` | SHA-256 | hex |
+| Postal | raw body (**RSA**, public key) | SHA-256 / SHA-1 | base64 |
 | Cbox | `{timestamp}.{body}` | SHA-256 | hex |
 
 Plus the details underneath: Stripe sends several valid signatures at once during a
 rotation, the Standard Webhooks secret is base64 behind a `whsec_` prefix, Twilio's
-parameter sort is byte-wise rather than numeric, and every one of these headers can arrive
-in a different case than the documentation shows.
+parameter sort is byte-wise rather than numeric, Postal's two headers create a downgrade
+path that has to be closed deliberately, and every one of these headers can arrive in a
+different case than the documentation shows.
 
 ## Beyond the wire formats
 

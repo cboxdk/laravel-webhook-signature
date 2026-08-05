@@ -11,7 +11,7 @@ All green as of the last commit:
 |---|---|
 | `pint --test` | pass |
 | `phpstan analyse` (level max, larastan) | pass, no baseline, no ignores |
-| `pest` | 118 passed |
+| `pest` | 135 passed |
 | `composer audit --no-dev` | no advisories |
 | `composer license-check` | 73 production dependencies, all permissive |
 | `composer sbom` | CycloneDX 1.5, committed, not stale |
@@ -19,7 +19,8 @@ All green as of the last commit:
 ## Complete
 
 **Schemes** — `github`, `stripe`, `slack`, `shopify`, `standard-webhooks`, `twilio`,
-`mailgun`, `cbox`, plus a config-driven generic HMAC driver.
+`mailgun`, `postal`, `cbox`, plus a config-driven generic HMAC driver. `postal` is
+asymmetric (RSA against a public key) with explicit downgrade refusal.
 
 **Verification** — endpoints binding scheme to secrets, two-sided tolerance window,
 deny-by-default at every lookup, typed failure reasons, route middleware with a 401/500
@@ -50,9 +51,6 @@ dogfooded by this suite.
 
 ## Open
 
-- **Conformance coverage is uneven.** `stripe`, `shopify`, `mailgun`, `cbox` and the
-  generic driver have round-trip and tampering coverage but no third-party-produced vector.
-  Documented in `docs/security/conformance.md`. Captured genuine deliveries would close it.
 - **Not released.** No tag, no Packagist submission, no GitHub repository yet.
 
 ## Standards audit
@@ -70,6 +68,16 @@ Checked against the cboxdk package standards; nothing outstanding.
   dangling links, no competitor references.
 
 ## Resolved
+
+- **Conformance gap closed.** Every bundled scheme is now tested against a signature
+  produced by a foreign implementation — provider SDKs for `stripe`, `shopify` and
+  `mailgun`, the reference library for `standard-webhooks`, the openssl CLI for `postal`,
+  and the independently written signer deployed in cbox-billing for `cbox`. Each was also
+  checked in reverse at capture time, and the Shopify check was confirmed to reject a
+  forgery so the vendor validator was demonstrably running. Vectors are pinned into the
+  suite, so no network or vendor dependency is needed to run them. The generic `hmac`
+  driver has no provider and therefore no foreign implementation to check against; that
+  limit is stated rather than papered over.
 
 - **Dependency graph is honest.** `guzzlehttp/promises` and `psr/http-message` are now
   declared, since the outbound middleware type-hints against them. Both were already

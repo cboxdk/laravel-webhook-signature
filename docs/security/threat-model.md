@@ -27,9 +27,11 @@ returning early on a match, so the work done does not depend on which secret ver
 providers support it. Optional [single-use enforcement](../core-concepts/replay-protection.md)
 closes the remaining window when enabled against a shared store.
 
-**Algorithm confusion.** Each scheme pins its digest. The algorithm is never read from the
-request, and GitHub's weaker legacy header is refused rather than accepted as an
-alternative.
+**Algorithm confusion and downgrade.** Each scheme pins its digest, and the algorithm is
+never read from the request. GitHub's weaker legacy header is refused rather than accepted
+as an alternative. Postal's SHA-256 header, when present, is the only one checked — a
+failed SHA-256 check never falls back to the SHA-1 header, so an attacker who can corrupt
+the stronger signature cannot force the weaker one to be honoured.
 
 **Configuration mistakes failing open.** An endpoint with no secret refuses everything
 rather than accepting everything. An unknown scheme or endpoint name throws rather than
@@ -41,10 +43,11 @@ rejected at boot instead of silently defaulted.
 **A compromised secret.** Anyone holding it can produce valid deliveries. Rotation is the
 response, which is why [it is a first-class feature](../core-concepts/secret-rotation.md).
 
-**Replay for schemes with no timestamp.** GitHub, Shopify and Twilio bind no time into the
-signature, so a captured delivery from those providers stays cryptographically valid
-indefinitely. Single-use enforcement is the only defence available, and it needs a shared
-store.
+**Replay for schemes with no timestamp.** GitHub, Shopify, Twilio and Postal bind no time
+into the signature, so a captured delivery from those providers stays cryptographically
+valid indefinitely. Single-use enforcement is the only defence available, and it needs a
+shared store. Postal also sends no delivery id, so the guard falls back to a digest of the
+signature there.
 
 **Replay when single-use enforcement is off.** Which is the default. The window bounds a
 captured delivery's usefulness to its width; it does not remove it.
@@ -67,12 +70,17 @@ and still replayable by anyone on the path.
 ## No hand-rolled cryptography
 
 Every MAC is computed with `hash_hmac()` and compared with `hash_equals()` — PHP's own
-vetted primitives from the standard `hash` extension. This package adds no cryptographic
+vetted primitives from the standard `hash` extension. Asymmetric verification uses
+`openssl_pkey_get_public()` and `openssl_verify()`. This package adds no cryptographic
 construction of its own; it selects a canonical string and delegates.
 
-Concentrating that in `Support\Hmac` is not about the four lines of code. It is that no
-scheme *can* introduce a naive comparison, pick an algorithm off the wire, or short-circuit
-the secret loop — those are properties of one auditable file.
+Concentrating that in `Support\Hmac` and `Support\Rsa` is not about the few lines of code.
+It is that no scheme *can* introduce a naive comparison, pick an algorithm off the wire, or
+short-circuit the secret loop — those are properties of two auditable files.
+
+Constant-time comparison does not apply on the asymmetric path and is not claimed there:
+the configured value is a public key, so a timing difference reveals nothing an attacker
+cannot compute for themselves.
 
 ## Operator responsibilities
 

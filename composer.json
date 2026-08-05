@@ -1,9 +1,9 @@
 {
     "name": "cboxdk/laravel-webhook-signature",
-    "description": "Cbox Webhook Signature — verification-only HMAC signature checking for Laravel, with drivers for GitHub, Stripe, Slack, Shopify, Standard Webhooks, Twilio and Mailgun. No migrations, no queue, no models. Secret rotation, replay protection and symmetric signing included.",
+    "description": "Cbox Webhook Signature — verification-only webhook signature checking for Laravel, with drivers for GitHub, Stripe, Slack, Shopify, Standard Webhooks, Twilio, Mailgun and Postal. No migrations, no queue, no models. Secret rotation, replay protection and send-time outbound signing included.",
     "type": "library",
     "license": "MIT",
-    "keywords": ["laravel", "webhook", "webhooks", "hmac", "signature", "security", "verification"],
+    "keywords": ["laravel", "webhook", "webhooks", "hmac", "rsa", "signature", "security", "verification"],
     "authors": [
         { "name": "Cbox", "homepage": "https://cboxdk.com" }
     ],
