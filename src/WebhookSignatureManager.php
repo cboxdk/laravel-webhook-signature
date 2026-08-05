@@ -11,6 +11,8 @@ use Cbox\WebhookSignature\Contracts\SignatureScheme;
 use Cbox\WebhookSignature\Contracts\SignsWebhooks;
 use Cbox\WebhookSignature\Contracts\Webhooks;
 use Cbox\WebhookSignature\Enums\FailureReason;
+use Cbox\WebhookSignature\Events\WebhookRefused;
+use Cbox\WebhookSignature\Events\WebhookVerified;
 use Cbox\WebhookSignature\Exceptions\ConfigurationError;
 use Cbox\WebhookSignature\Exceptions\SignatureVerificationFailed;
 use Cbox\WebhookSignature\Support\ConfigArray;
@@ -20,6 +22,7 @@ use Cbox\WebhookSignature\ValueObjects\VerificationContext;
 use Cbox\WebhookSignature\ValueObjects\VerifiedWebhook;
 use Cbox\WebhookSignature\ValueObjects\WebhookMessage;
 use Illuminate\Contracts\Config\Repository as Config;
+use Illuminate\Contracts\Events\Dispatcher;
 
 /**
  * Ties the configured endpoints to the registered schemes.
@@ -42,6 +45,7 @@ class WebhookSignatureManager implements Webhooks
         private readonly Clock $clock,
         private readonly ReplayGuard $replayGuard,
         private readonly Config $config,
+        private readonly Dispatcher $events,
     ) {}
 
     public function verify(string $endpoint, WebhookMessage $message): VerifiedWebhook
@@ -49,16 +53,27 @@ class WebhookSignatureManager implements Webhooks
         $configured = $this->endpoint($endpoint);
         $scheme = $this->scheme($configured->scheme);
 
-        $verified = $scheme->verify(
-            $message,
-            $configured->secrets,
-            new VerificationContext(
-                now: $this->clock->now(),
-                toleranceSeconds: $this->tolerance($configured, $scheme),
-            ),
-        );
+        // Both outcomes are announced. A refusal is either an operator error, a clock
+        // problem or an attack, and by the time the middleware has returned its 401 that
+        // distinction is gone unless something recorded it.
+        try {
+            $verified = $scheme->verify(
+                $message,
+                $configured->secrets,
+                new VerificationContext(
+                    now: $this->clock->now(),
+                    toleranceSeconds: $this->tolerance($configured, $scheme),
+                ),
+            );
 
-        $this->guardReplay($configured, $verified);
+            $this->guardReplay($configured, $verified);
+        } catch (SignatureVerificationFailed $failure) {
+            $this->events->dispatch(WebhookRefused::from($endpoint, $failure));
+
+            throw $failure;
+        }
+
+        $this->events->dispatch(new WebhookVerified($endpoint, $verified));
 
         return $verified;
     }

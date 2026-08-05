@@ -30,6 +30,7 @@ use Cbox\WebhookSignature\Support\ConfigArray;
 use Illuminate\Container\Container;
 use Illuminate\Contracts\Cache\Factory as CacheFactory;
 use Illuminate\Contracts\Config\Repository as Config;
+use Illuminate\Contracts\Events\Dispatcher;
 use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Http\Client\PendingRequest;
 use Illuminate\Routing\Router;
@@ -83,6 +84,7 @@ class WebhookSignatureServiceProvider extends ServiceProvider
             $app->make(Clock::class),
             $app->make(ReplayGuard::class),
             $app->make(Config::class),
+            $app->make(Dispatcher::class),
         ));
     }
 

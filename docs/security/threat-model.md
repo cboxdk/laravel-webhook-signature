@@ -82,6 +82,32 @@ Constant-time comparison does not apply on the asymmetric path and is not claime
 the configured value is a public key, so a timing difference reveals nothing an attacker
 cannot compute for themselves.
 
+## Keeping the secret out of everything else
+
+A secret does not leak by being deliberately printed. It leaks by being *incidentally*
+included — an endpoint object reaching a structured log line, a value object closed over by
+a queued job, a debug dump forwarded to an error tracker. Each of those reaches the object
+through a different mechanism, so each is closed separately:
+
+| Path | Covered by |
+|---|---|
+| Stack traces | `#[SensitiveParameter]` |
+| `(string)`, interpolation | `__toString()` |
+| `print_r`, `var_dump` | `__debugInfo()` |
+| `json_encode` — JSON log formatters, API responses | `JsonSerializable` |
+| `serialize` — queue payloads, cache entries | `__serialize()` throws |
+| `var_export` | **not covered** — see below |
+
+`serialize()` refuses rather than returning a redacted copy, because a redacted copy would
+look usable and silently verify nothing, turning a storage mistake into a mysterious outage
+later. If you hit that exception, something is putting configuration into a queue payload
+or a cache entry; pass the endpoint *name* instead and resolve the secret where it is used.
+
+`var_export()` reads properties directly and no magic method can intercept it. It is used
+by `config:cache`, which operates on the raw config array of strings rather than on these
+objects, so it does not arise in practice — but it is a genuine hole and there is a test
+asserting the real behaviour rather than an aspirational one.
+
 ## Operator responsibilities
 
 The package cannot check these for you:

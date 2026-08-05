@@ -6,6 +6,13 @@ All notable changes to this package are documented here. The format follows
 
 ## [Unreleased]
 
+### Security
+
+- `Secret` now redacts through `json_encode()` and refuses `serialize()` outright. It
+  previously redacted only string casts and dumps, so a secret reached any JSON log
+  formatter or queue payload verbatim. `var_export()` remains uncoverable and is documented
+  as such.
+
 ### Added
 
 - Verification-only webhook signature checking, with no migrations, models or queued jobs.
@@ -26,6 +33,9 @@ All notable changes to this package are documented here. The format follows
   middleware so the signed bytes are the sent bytes.
 - `InteractsWithWebhookSignatures` test trait, an `ArrayReplayGuard` and a `FrozenClock`.
 - `php artisan webhook:sign` for exercising a local endpoint with a real signature.
+- `WebhookVerified` and `WebhookRefused` events, carrying the typed failure reason so a
+  host can page on a configuration fault and merely count a forgery.
+- Architecture tests enforcing the properties the security documentation claims.
 - Conformance tests for every bundled scheme against a signature produced by an
   implementation other than this one: the worked examples GitHub, Slack, Standard Webhooks
   and Twilio publish, RFC 4231 vectors for the HMAC primitive, and captured signatures from

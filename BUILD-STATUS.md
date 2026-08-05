@@ -11,7 +11,7 @@ All green as of the last commit:
 |---|---|
 | `pint --test` | pass |
 | `phpstan analyse` (level max, larastan) | pass, no baseline, no ignores |
-| `pest` | 135 passed |
+| `pest` | 168 passed, including architecture rules |
 | `composer audit --no-dev` | no advisories |
 | `composer license-check` | 73 production dependencies, all permissive |
 | `composer sbom` | CycloneDX 1.5, committed, not stale |
@@ -35,7 +35,12 @@ atomic `add`, per-endpoint opt-out.
 correct for URL-signing schemes by construction.
 
 **Testing** — `InteractsWithWebhookSignatures`, `FrozenClock`, `ArrayReplayGuard`, all
-dogfooded by this suite.
+dogfooded by this suite. Architecture tests enforce the claims the security docs make:
+cryptography confined to `Support\Hmac` and `Support\Rsa`, no naive comparison reachable
+from a scheme, contracts free of implementation dependencies, nothing sealed with `final`.
+
+**Observability** — `WebhookVerified` and `WebhookRefused` events carry the typed failure
+reason, so a host can page on a configuration fault and merely count a forgery.
 
 **Docs** — topic-folder layout, `_index.md` in every folder, frontmatter on every file.
 
@@ -51,6 +56,10 @@ dogfooded by this suite.
 
 ## Open
 
+- **No mutation testing.** `pest-plugin-mutate` is installed but needs a coverage driver
+  (Xdebug or PCOV), which is not present locally and CI runs with `coverage: none`. The
+  suite's assertion strength is therefore unmeasured. Adding PCOV to one CI cell would
+  close this.
 - **Not released.** No tag, no Packagist submission, no GitHub repository yet.
 
 ## Standards audit
@@ -68,6 +77,13 @@ Checked against the cboxdk package standards; nothing outstanding.
   dangling links, no competitor references.
 
 ## Resolved
+
+- **Secret leakage through serialization (real bug, found by probing rather than
+  reasoning).** `Secret` redacted `__toString` and `__debugInfo` and the suite asserted
+  exactly those two — while `json_encode()` returned the value verbatim, which is the path
+  a JSON log formatter takes, and `serialize()` did the same for queue payloads. Now
+  covered by `JsonSerializable` and a throwing `__serialize()`, with a test per path
+  including one pinning the `var_export` hole that cannot be closed.
 
 - **Conformance gap closed.** Every bundled scheme is now tested against a signature
   produced by a foreign implementation — provider SDKs for `stripe`, `shopify` and
