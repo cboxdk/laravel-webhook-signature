@@ -36,6 +36,30 @@ jobs:
       - name: License compliance
         run: composer license-check
 
+  # Coverage and mutation testing need a coverage driver, so they get their own job
+  # rather than slowing every matrix cell. Coverage answers "which lines do the tests
+  # reach"; mutation testing answers the harder question the suite actually needs —
+  # whether reaching a line means anything, or whether the assertion would still pass with
+  # the logic changed.
+  coverage:
+    runs-on: ubuntu-latest
+    name: Coverage & mutation
+    steps:
+      - uses: actions/checkout@v7
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: "8.4"
+          coverage: pcov
+          tools: composer:v2
+      - run: composer install --no-interaction --no-progress --prefer-dist
+      - name: Coverage
+        run: vendor/bin/pest --coverage --min=90
+      - name: Mutation testing
+        # Reported, not yet gated: the threshold is set once the real score is known,
+        # rather than guessed and then quietly lowered when it fails.
+        run: vendor/bin/pest --mutate --covered-only --parallel
+        continue-on-error: true
+
   # The SBOM is asserted against the COMMITTED lock, in its own job.
   #
   # It cannot live in the matrix above: those cells run `composer update` on purpose, to

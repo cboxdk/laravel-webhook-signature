@@ -9,6 +9,7 @@
 /phpstan.neon     export-ignore
 /CHANGELOG.md     export-ignore
 /SECURITY.md      export-ignore
+/CONTRIBUTING.md  export-ignore
 
 *.php text eol=lf
 /BUILD-STATUS.md  export-ignore
