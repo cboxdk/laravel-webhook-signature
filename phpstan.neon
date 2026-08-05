@@ -1,0 +1,10 @@
+includes:
+    - vendor/larastan/larastan/extension.neon
+
+parameters:
+    level: max
+    paths:
+        - src
+        # The shipped testing trait is only type-checked where it is composed, so a
+        # fixture composition site is analysed alongside the source.
+        - tests/Fixtures

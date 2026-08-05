@@ -1,0 +1,28 @@
+# Changelog
+
+All notable changes to this package are documented here. The format follows
+[Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project adheres to
+[Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+
+## [Unreleased]
+
+### Added
+
+- Verification-only webhook signature checking, with no migrations, models or queued jobs.
+- Eight bundled schemes: `github`, `stripe`, `slack`, `shopify`, `standard-webhooks`,
+  `twilio`, `mailgun`, `cbox`.
+- A generic HMAC driver, so a provider that is not bundled can be described in
+  configuration — validated strictly, never silently defaulted.
+- Secret rotation: an endpoint holds a set of live secrets, all evaluated without an early
+  exit, and `VerifiedWebhook::$secretId` reports which one verified.
+- Replay protection: timestamp binding where the provider supports it, plus optional
+  single-use enforcement via a `ReplayGuard` (off by default — it needs a shared store to
+  be correct).
+- Route middleware `webhook.signature:{endpoint}`, answering 401 for a caller's mistake and
+  500 for our own missing configuration, so a provider retries rather than discarding.
+- Outbound signing at send time via `Http::webhookSignature('endpoint')`, applied by Guzzle
+  middleware so the signed bytes are the sent bytes.
+- `InteractsWithWebhookSignatures` test trait, an `ArrayReplayGuard` and a `FrozenClock`.
+- `php artisan webhook:sign` for exercising a local endpoint with a real signature.
+- Conformance tests against signatures published by GitHub, Slack, Standard Webhooks and
+  Twilio, plus RFC 4231 vectors for the HMAC primitive.

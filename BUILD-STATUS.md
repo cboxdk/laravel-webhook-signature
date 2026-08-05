@@ -1,0 +1,61 @@
+# Build status
+
+Living record of what is done, what is deliberately absent, and what is open. Kept current
+so scope and gaps stay auditable.
+
+## Verification gate
+
+All green as of the last commit:
+
+| Check | Status |
+|---|---|
+| `pint --test` | pass |
+| `phpstan analyse` (level max, larastan) | pass, no baseline, no ignores |
+| `pest` | 116 passed |
+| `composer audit --no-dev` | no advisories |
+| `composer license-check` | 73 production dependencies, all permissive |
+| `composer sbom` | CycloneDX 1.5, committed, not stale |
+
+## Complete
+
+**Schemes** — `github`, `stripe`, `slack`, `shopify`, `standard-webhooks`, `twilio`,
+`mailgun`, `cbox`, plus a config-driven generic HMAC driver.
+
+**Verification** — endpoints binding scheme to secrets, two-sided tolerance window,
+deny-by-default at every lookup, typed failure reasons, route middleware with a 401/500
+split by fault.
+
+**Rotation** — secret sets, no early exit on match, `secretId` reported back.
+
+**Replay** — timestamp binding, optional single-use enforcement, cache-backed guard with an
+atomic `add`, per-endpoint opt-out.
+
+**Outbound** — send-time signing via Guzzle middleware, so signed bytes are sent bytes;
+correct for URL-signing schemes by construction.
+
+**Testing** — `InteractsWithWebhookSignatures`, `FrozenClock`, `ArrayReplayGuard`, all
+dogfooded by this suite.
+
+**Docs** — topic-folder layout, `_index.md` in every folder, frontmatter on every file.
+
+## Deliberately absent
+
+- **No migrations, models, queued jobs or delivery storage.** Verification only.
+- **No RSA/Ed25519 asymmetric schemes.** Nothing bundled needs one yet.
+- **No rate limiting.** Laravel's throttle middleware or the edge.
+- **No `array`/`file` replay driver offered for production.** Per-node memory cannot
+  enforce single use across nodes.
+- **No Twilio `bodySHA256` JSON-webhook variant.** Out of scope, and not silently treated
+  as verified.
+
+## Open
+
+- **Conformance coverage is uneven.** `stripe`, `shopify`, `mailgun`, `cbox` and the
+  generic driver have round-trip and tampering coverage but no third-party-produced vector.
+  Documented in `docs/security/conformance.md`. Captured genuine deliveries would close it.
+- **`guzzlehttp/promises` and `psr/http-message` are referenced but not declared** in
+  `composer.json`. Both arrive with Laravel's HTTP client, and the middleware classes only
+  load when the macro is used, so nothing breaks — but the dependency graph is not strictly
+  honest. Mirrors `cboxdk/laravel-ssrf`, which does the same. Adding them is a decision for
+  Sylvester, per the no-unconfirmed-dependencies rule.
+- **Not released.** No tag, no Packagist submission, no GitHub repository yet.
