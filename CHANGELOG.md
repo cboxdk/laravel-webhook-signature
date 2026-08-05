@@ -15,6 +15,9 @@ All notable changes to this package are documented here. The format follows
 
 ### Added
 
+- `CONTRIBUTING.md` and an issue-template config routing vulnerability reports to private
+  disclosure rather than a public issue.
+
 - Verification-only webhook signature checking, with no migrations, models or queued jobs.
 - Nine bundled schemes: `github`, `stripe`, `slack`, `shopify`, `standard-webhooks`,
   `twilio`, `mailgun`, `postal`, `cbox`. `postal` is asymmetric — an RSA signature verified

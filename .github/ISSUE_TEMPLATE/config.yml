@@ -1,0 +1,12 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Report a security vulnerability
+    url: https://github.com/cboxdk/laravel-webhook-signature/security/advisories/new
+    about: >
+      Do not open a public issue for a vulnerability. Use private vulnerability reporting,
+      which is enabled on this repository.
+  - name: Contribute a conformance vector
+    url: https://github.com/cboxdk/laravel-webhook-signature/blob/main/CONTRIBUTING.md
+    about: >
+      A captured signature from a real delivery is the most valuable contribution here —
+      it catches a misread specification, which a round-trip test cannot.

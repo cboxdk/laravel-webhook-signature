@@ -131,6 +131,16 @@ enforcement falls back to a digest of the signature.
 The scheme Cbox products use for their own outbound webhooks, wire-compatible with the
 signing already deployed in the Cbox billing and identity services.
 
+**`X-Cbox-Timestamp` is informational and this scheme ignores it.** The authoritative
+timestamp is the `t=` value inside `X-Cbox-Signature`, because that is the one bound into
+the signed bytes — change it and the MAC no longer matches. Nothing signs the standalone
+header, so anyone in the path can set it to anything. If you write a receiver for this
+format by hand, read `t=`; reading the separate header would hand an attacker control of
+the freshness check, which is the single thing the timestamp is there to prevent.
+
+The same caution does *not* apply to Slack's `X-Slack-Request-Timestamp`, which is read
+directly — there it is part of the signed string, so tampering with it breaks the MAC.
+
 If you are choosing a scheme for a new product rather than integrating with an existing
 one, prefer `standard-webhooks`.
 

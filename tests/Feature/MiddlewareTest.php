@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use Cbox\WebhookSignature\Contracts\Webhooks;
+use Cbox\WebhookSignature\Exceptions\ConfigurationError;
 use Cbox\WebhookSignature\ValueObjects\Headers;
 use Cbox\WebhookSignature\ValueObjects\VerifiedWebhook;
 use Cbox\WebhookSignature\ValueObjects\WebhookMessage;
@@ -133,4 +134,16 @@ it('still allows the nullable accessor for a caller that genuinely handles it', 
     ]);
 
     $this->postJson('/optional', ['event' => 'ping'])->assertJson(['verified' => false]);
+});
+
+it('surfaces a typo in the middleware parameter as a wiring error, not a 401', function () {
+    // A 401 would tell the provider its delivery was bad and eventually stop the retries,
+    // when in fact the route names an endpoint that does not exist. That is our bug, and
+    // it must not be answered as though it were theirs.
+    Route::post('/typo', fn (): string => 'ok')->middleware('webhook.signature:githbu');
+
+    $this->withoutExceptionHandling();
+
+    expect(fn () => $this->postJson('/typo', ['action' => 'opened']))
+        ->toThrow(ConfigurationError::class, 'Unknown webhook endpoint [githbu]');
 });

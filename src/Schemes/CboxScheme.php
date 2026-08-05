@@ -28,6 +28,17 @@ use Cbox\WebhookSignature\ValueObjects\WebhookMessage;
  * identity services, so adopting this package there is a substitution rather than a
  * migration — existing receivers keep verifying without changing anything.
  *
+ * ## `X-Cbox-Timestamp` is informational, and this scheme ignores it
+ *
+ * The authoritative timestamp is the `t=` value inside `X-Cbox-Signature`, because that is
+ * the one bound into the signed bytes: change it and the MAC no longer matches. The
+ * separate `X-Cbox-Timestamp` header is emitted for wire compatibility and human
+ * readability only — nothing signs it, so an attacker in the path can set it to anything.
+ *
+ * This scheme therefore never reads it, and a hand-written receiver for this format must
+ * not either. Reading the standalone header would hand the attacker control of the
+ * freshness check, which is the one thing the timestamp exists to prevent.
+ *
  * If you are choosing a scheme for a new product rather than integrating with an existing
  * one, prefer {@see StandardWebhooksScheme}: it is an open specification with
  * implementations in several languages, so your receivers are not obliged to write a

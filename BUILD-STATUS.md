@@ -11,7 +11,7 @@ All green as of the last commit:
 |---|---|
 | `pint --test` | pass |
 | `phpstan analyse` (level max, larastan) | pass, no baseline, no ignores |
-| `pest` | 178 passed, including architecture rules |
+| `pest` | 179 passed, including architecture rules |
 | `composer audit --no-dev` | no advisories |
 | `composer license-check` | 73 production dependencies, all permissive |
 | `composer sbom` | CycloneDX 1.5, committed, not stale |
@@ -56,6 +56,15 @@ reason, so a host can page on a configuration fault and merely count a forgery.
 
 ## Open
 
+- **No coverage measurement at all.** Not just mutation testing: nothing reports which
+  lines the 179 tests actually reach, because CI runs `coverage: none` and no coverage
+  driver is installed locally. Adding PCOV to one matrix cell would give both a coverage
+  number and mutation testing.
+- **Replay-guard concurrency is unproven.** `CacheReplayGuard` relies on `add()` being a
+  store-level compare-and-set; the tests prove the semantics but cannot reproduce two
+  simultaneous deliveries in one process. The claim rests on the cache driver's contract.
+- **`main` is unprotected.** No required reviews or required status checks, and everything
+  so far was pushed directly to it. A decision for Sylvester rather than a defect.
 - **No mutation testing.** `pest-plugin-mutate` is installed but needs a coverage driver
   (Xdebug or PCOV), which is not present locally and CI runs with `coverage: none`. The
   suite's assertion strength is therefore unmeasured. Adding PCOV to one CI cell would
@@ -77,6 +86,17 @@ Checked against the cboxdk package standards; nothing outstanding.
   dangling links, no competitor references.
 
 ## Resolved
+
+- **`SECURITY.md` promised a reporting channel that did not exist.** It directed
+  researchers to GitHub private vulnerability reporting while the setting was **disabled**
+  on the repository — the exact fabricated-trust failure the standards warn about, and one
+  that would have pushed a real report into a public issue. Now enabled and verified.
+
+- **`X-Cbox-Timestamp` was an undocumented footgun.** The scheme correctly ignores it and
+  reads `t=` from inside the signature, but the header is emitted and nothing signs it, so
+  a hand-written receiver reading it would hand an attacker control of the freshness check.
+  Now stated in the scheme docblock and in the scheme docs, with the contrast against
+  Slack's header — which *is* read, because it is part of the signed string.
 
 - **Secret leakage through serialization (real bug, found by probing rather than
   reasoning).** `Secret` redacted `__toString` and `__debugInfo` and the suite asserted
