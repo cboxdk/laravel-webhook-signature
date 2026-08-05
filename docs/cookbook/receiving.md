@@ -69,7 +69,7 @@ re-encodes it before verification breaks the check.
 Base64, not hex — handled by the scheme, but worth knowing when comparing against a
 signature you computed by hand while debugging.
 
-## Standard Webhooks / Svix
+## Standard Webhooks
 
 ```php
 'partner' => [
@@ -77,6 +77,9 @@ signature you computed by hand while debugging.
     'secrets' => [env('PARTNER_WEBHOOK_SECRET')],   // the whsec_… string, verbatim
 ],
 ```
+
+Both the `webhook-*` header names and the older `svix-*` spelling are accepted, since
+senders migrated at different times and both are still in the wild.
 
 Paste the secret exactly as the provider gave it, `whsec_` prefix included. The scheme
 strips the prefix and base64-decodes the remainder to get the HMAC key; handing it an

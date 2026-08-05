@@ -13,6 +13,7 @@ use Cbox\WebhookSignature\Contracts\Webhooks;
 use Cbox\WebhookSignature\Enums\FailureReason;
 use Cbox\WebhookSignature\Exceptions\ConfigurationError;
 use Cbox\WebhookSignature\Exceptions\SignatureVerificationFailed;
+use Cbox\WebhookSignature\Support\ConfigArray;
 use Cbox\WebhookSignature\ValueObjects\Endpoint;
 use Cbox\WebhookSignature\ValueObjects\Headers;
 use Cbox\WebhookSignature\ValueObjects\VerificationContext;
@@ -104,11 +105,10 @@ class WebhookSignatureManager implements Webhooks
     {
         $config = $this->endpoints()[$name] ?? null;
 
-        if (! is_array($config)) {
+        if ($config === null) {
             throw ConfigurationError::unknownEndpoint($name, $this->endpointNames());
         }
 
-        /** @var array<string, mixed> $config */
         return Endpoint::fromConfig($name, $config);
     }
 
@@ -122,18 +122,11 @@ class WebhookSignatureManager implements Webhooks
     }
 
     /**
-     * @return array<string, mixed>
+     * @return array<string, array<string, mixed>>
      */
     private function endpoints(): array
     {
-        $endpoints = $this->config->get(self::CONFIG_KEY.'.endpoints', []);
-
-        if (! is_array($endpoints)) {
-            return [];
-        }
-
-        /** @var array<string, mixed> $endpoints */
-        return $endpoints;
+        return ConfigArray::mapOfMaps($this->config->get(self::CONFIG_KEY.'.endpoints', []));
     }
 
     /**

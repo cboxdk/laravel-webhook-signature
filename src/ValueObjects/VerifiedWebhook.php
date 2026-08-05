@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Cbox\WebhookSignature\ValueObjects;
 
+use Cbox\WebhookSignature\Support\Json;
 use Illuminate\Http\Request;
 
 /**
@@ -55,14 +56,7 @@ readonly class VerifiedWebhook
      */
     public function json(): array
     {
-        $decoded = json_decode($this->body, true);
-
-        if (! is_array($decoded)) {
-            return [];
-        }
-
-        /** @var array<string, mixed> $decoded */
-        return $decoded;
+        return Json::object($this->body) ?? [];
     }
 
     /**

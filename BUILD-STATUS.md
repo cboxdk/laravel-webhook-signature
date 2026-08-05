@@ -11,7 +11,7 @@ All green as of the last commit:
 |---|---|
 | `pint --test` | pass |
 | `phpstan analyse` (level max, larastan) | pass, no baseline, no ignores |
-| `pest` | 116 passed |
+| `pest` | 118 passed |
 | `composer audit --no-dev` | no advisories |
 | `composer license-check` | 73 production dependencies, all permissive |
 | `composer sbom` | CycloneDX 1.5, committed, not stale |
@@ -54,6 +54,20 @@ dogfooded by this suite.
   generic driver have round-trip and tampering coverage but no third-party-produced vector.
   Documented in `docs/security/conformance.md`. Captured genuine deliveries would close it.
 - **Not released.** No tag, no Packagist submission, no GitHub repository yet.
+
+## Standards audit
+
+Checked against the cboxdk package standards; nothing outstanding.
+
+- Brand titles use "Cbox", never "Laravel <Name>". No `final` on any class.
+- No `@phpstan-ignore`, no baseline, no `assert()`, and **no inline `@var` overrides** —
+  the boundaries that used to need them (config reads, `json_decode`) now narrow for real
+  via `Support\ConfigArray` and `Support\Json`, which also fixed a genuine bug: a JSON
+  array was being presented as a string-keyed object.
+- Every direct dependency verified live against Packagist for current major and caret
+  coverage.
+- Docs grade `complete`: `_index.md` in every folder, frontmatter on every file, no
+  dangling links, no competitor references.
 
 ## Resolved
 

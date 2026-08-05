@@ -25,6 +25,7 @@ use Cbox\WebhookSignature\Schemes\SlackScheme;
 use Cbox\WebhookSignature\Schemes\StandardWebhooksScheme;
 use Cbox\WebhookSignature\Schemes\StripeScheme;
 use Cbox\WebhookSignature\Schemes\TwilioScheme;
+use Cbox\WebhookSignature\Support\ConfigArray;
 use Illuminate\Container\Container;
 use Illuminate\Contracts\Cache\Factory as CacheFactory;
 use Illuminate\Contracts\Config\Repository as Config;
@@ -156,19 +157,10 @@ class WebhookSignatureServiceProvider extends ServiceProvider
      */
     private function configuredSchemes(Config $config): array
     {
-        $definitions = $config->get('webhook-signature.schemes', []);
-
-        if (! is_array($definitions)) {
-            return [];
-        }
-
         $schemes = [];
 
-        foreach ($definitions as $name => $definition) {
-            if (is_string($name) && is_array($definition)) {
-                /** @var array<string, mixed> $definition */
-                $schemes[] = HmacScheme::fromConfig($name, $definition);
-            }
+        foreach (ConfigArray::mapOfMaps($config->get('webhook-signature.schemes', [])) as $name => $definition) {
+            $schemes[] = HmacScheme::fromConfig($name, $definition);
         }
 
         return $schemes;

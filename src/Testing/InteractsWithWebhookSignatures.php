@@ -180,9 +180,6 @@ trait InteractsWithWebhookSignatures
 
     private function webhooks(): Webhooks
     {
-        /** @var Webhooks $webhooks */
-        $webhooks = app(Webhooks::class);
-
-        return $webhooks;
+        return app(Webhooks::class);
     }
 }

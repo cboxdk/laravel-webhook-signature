@@ -5,10 +5,12 @@ declare(strict_types=1);
 use Cbox\WebhookSignature\Enums\Digest;
 use Cbox\WebhookSignature\Enums\Encoding;
 use Cbox\WebhookSignature\Schemes\GithubScheme;
+use Cbox\WebhookSignature\Support\ConfigArray;
 use Cbox\WebhookSignature\Support\Hmac;
 use Cbox\WebhookSignature\ValueObjects\Headers;
 use Cbox\WebhookSignature\ValueObjects\SecretSet;
 use Cbox\WebhookSignature\ValueObjects\VerificationContext;
+use Cbox\WebhookSignature\ValueObjects\VerifiedWebhook;
 use Cbox\WebhookSignature\ValueObjects\WebhookMessage;
 use Illuminate\Http\Request;
 
@@ -78,4 +80,25 @@ it('treats an empty or non-object body as having no JSON', function () {
         ->and(WebhookMessage::make('not json')->json())->toBeNull()
         ->and(WebhookMessage::make('"a string"')->json())->toBeNull()
         ->and(WebhookMessage::make('{"a":1}')->json())->toBe(['a' => 1]);
+});
+
+it('does not present a JSON array as an object', function () {
+    // json_decode collapses `[1,2,3]` and `{"a":1}` to the same PHP type. Returning the
+    // first as a string-keyed map would type a list as an object, and every downstream
+    // lookup would be reading a shape that was never sent.
+    expect(WebhookMessage::make('[1,2,3]')->json())->toBeNull()
+        ->and((new VerifiedWebhook(scheme: 'github', body: '[1,2,3]'))->json())->toBe([])
+        // `[]` and `{}` are genuinely indistinguishable after decoding, and with no keys
+        // there is nothing to misread — so the empty map is the honest answer for both.
+        ->and(WebhookMessage::make('[]')->json())->toBe([])
+        ->and(WebhookMessage::make('{}')->json())->toBe([]);
+});
+
+it('drops configuration entries it cannot honour, rather than guessing at them', function () {
+    // Dropping is safe because everything downstream is deny-by-default: a discarded
+    // endpoint is an unknown endpoint, which throws rather than verifying loosely.
+    expect(ConfigArray::mapOfMaps(['ok' => ['scheme' => 'github'], 7 => ['scheme' => 'x'], 'bad' => 'not-an-array']))
+        ->toBe(['ok' => ['scheme' => 'github']])
+        ->and(ConfigArray::map('not an array'))->toBe([])
+        ->and(ConfigArray::map(['a' => 1, 3 => 2]))->toBe(['a' => 1]);
 });
