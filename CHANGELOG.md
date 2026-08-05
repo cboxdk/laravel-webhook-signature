@@ -36,6 +36,11 @@ All notable changes to this package are documented here. The format follows
 - `WebhookVerified` and `WebhookRefused` events, carrying the typed failure reason so a
   host can page on a configuration fault and merely count a forgery.
 - Architecture tests enforcing the properties the security documentation claims.
+- `php artisan webhook:verify` — takes a delivery you actually received and explains the
+  outcome, distinguishing a stale capture from a forged one by re-checking with the window
+  disabled.
+- `VerifiedWebhook::fromRequestOrFail()`, so a controller cannot proceed on an unverified
+  request by forgetting a null check.
 - Conformance tests for every bundled scheme against a signature produced by an
   implementation other than this one: the worked examples GitHub, Slack, Standard Webhooks
   and Twilio publish, RFC 4231 vectors for the HMAC primitive, and captured signatures from

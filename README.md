@@ -25,7 +25,7 @@ Route::post('/webhooks/github', GithubController::class)
 ```
 
 ```php
-$webhook = VerifiedWebhook::fromRequest($request);
+$webhook = VerifiedWebhook::fromRequestOrFail($request);
 
 $webhook->json();               // the payload that was actually signed
 $webhook->idempotencyKey();     // the provider's event id

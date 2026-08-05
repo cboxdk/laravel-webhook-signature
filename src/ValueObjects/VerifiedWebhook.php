@@ -6,6 +6,7 @@ namespace Cbox\WebhookSignature\ValueObjects;
 
 use Cbox\WebhookSignature\Support\Json;
 use Illuminate\Http\Request;
+use LogicException;
 
 /**
  * Proof that a delivery was authentic, and the only way a verification succeeds.
@@ -73,14 +74,37 @@ readonly class VerifiedWebhook
     public const string REQUEST_ATTRIBUTE = 'cbox_verified_webhook';
 
     /**
-     * Pull the verified result out of a request inside a controller, after the
-     * middleware has run. Returns null when the route was not verified — which a
-     * controller should treat as a hard error, not as "unsigned but fine".
+     * Pull the verified result out of a request inside a controller, after the middleware
+     * has run. Returns null when the route was not verified.
+     *
+     * Prefer {@see self::fromRequestOrFail()} unless you have a genuine reason to handle
+     * the null: a controller that forgets to check it ends up treating an unverified
+     * request as merely "no metadata available", which is the failure this package exists
+     * to prevent.
      */
     public static function fromRequest(Request $request): ?self
     {
         $verified = $request->attributes->get(self::REQUEST_ATTRIBUTE);
 
         return $verified instanceof self ? $verified : null;
+    }
+
+    /**
+     * The same, but refusing to return nothing.
+     *
+     * Null here has exactly one cause — the route is not behind the verification
+     * middleware — and it is a wiring mistake rather than a runtime condition. Returning
+     * null makes it a check a controller can forget; throwing makes it impossible to
+     * proceed on an unverified request by omission.
+     *
+     * @throws LogicException when the route was never verified
+     */
+    public static function fromRequestOrFail(Request $request): self
+    {
+        return self::fromRequest($request) ?? throw new LogicException(
+            'This request carries no verified webhook. The route is not behind the '
+            .'webhook.signature middleware, or something cleared the request attribute — '
+            .'either way the payload has not been proven authentic and must not be acted on.'
+        );
     }
 }

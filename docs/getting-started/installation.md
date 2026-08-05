@@ -70,7 +70,7 @@ Webhook routes must be exempt from CSRF verification. In a default Laravel appli
 ```php
 use Cbox\WebhookSignature\ValueObjects\VerifiedWebhook;
 
-$webhook = VerifiedWebhook::fromRequest($request);
+$webhook = VerifiedWebhook::fromRequestOrFail($request);
 
 $webhook->json();            // the payload that was actually signed
 $webhook->eventId;           // the provider's delivery id, when it sends one
@@ -78,8 +78,13 @@ $webhook->secretId;          // which configured secret verified it
 $webhook->timestamp;         // when the sender signed it, for schemes that bind one
 ```
 
-`fromRequest()` returns null when the route was not verified. Treat that as a hard error
-rather than as "unsigned but probably fine" — it means the middleware is not on the route.
+`fromRequestOrFail()` throws when the route was not verified, which has exactly one cause:
+the middleware is not on the route. That is a wiring mistake rather than a runtime
+condition, so making it impossible to proceed by omission is worth more than a null a
+controller can forget to check.
+
+`fromRequest()` returns null for the same case, for the rare caller that genuinely handles
+it.
 
 ## Verify without the middleware
 

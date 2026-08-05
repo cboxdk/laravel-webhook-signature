@@ -6,6 +6,7 @@ namespace Cbox\WebhookSignature\Contracts;
 
 use Cbox\WebhookSignature\Exceptions\ConfigurationError;
 use Cbox\WebhookSignature\Exceptions\SignatureVerificationFailed;
+use Cbox\WebhookSignature\ValueObjects\Endpoint;
 use Cbox\WebhookSignature\ValueObjects\Headers;
 use Cbox\WebhookSignature\ValueObjects\VerifiedWebhook;
 use Cbox\WebhookSignature\ValueObjects\WebhookMessage;
@@ -40,6 +41,17 @@ interface Webhooks
      * @throws ConfigurationError when no such scheme is registered
      */
     public function scheme(string $name): SignatureScheme;
+
+    /**
+     * The resolved configuration behind an endpoint name.
+     *
+     * Exposed so a caller can verify under conditions the endpoint does not normally
+     * allow — re-checking a captured delivery with the freshness window disabled, which is
+     * what separates "this signature was never valid" from "this signature is simply old".
+     *
+     * @throws ConfigurationError when the endpoint is unknown or misconfigured
+     */
+    public function endpoint(string $name): Endpoint;
 
     /** Register an extra scheme at runtime, from a host's service provider or a test. */
     public function extend(SignatureScheme $scheme): void;

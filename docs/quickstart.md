@@ -54,7 +54,7 @@ class GithubController
 {
     public function __invoke(Request $request)
     {
-        $webhook = VerifiedWebhook::fromRequest($request);
+        $webhook = VerifiedWebhook::fromRequestOrFail($request);
 
         ProcessGithubEvent::dispatch($webhook->json())
             ->onQueue('webhooks');

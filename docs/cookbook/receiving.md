@@ -141,7 +141,7 @@ Describe it in config with the [generic HMAC driver](../extension-points/custom-
 ## Reading the result
 
 ```php
-$webhook = VerifiedWebhook::fromRequest($request);
+$webhook = VerifiedWebhook::fromRequestOrFail($request);
 
 $webhook->json();               // the payload that was signed
 $webhook->idempotencyKey();     // the provider's event id, or null

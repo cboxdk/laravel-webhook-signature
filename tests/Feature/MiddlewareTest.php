@@ -114,3 +114,23 @@ it('verifies a form-encoded Twilio callback against the URL it was sent to', fun
         $this->transformHeadersToServerVars($signature->all()),
     )->assertOk();
 });
+
+it('refuses to hand a controller an unverified request', function () {
+    // Null has exactly one cause — the route is not behind the middleware — and it is a
+    // wiring mistake, not a runtime condition. A controller that forgets to check would
+    // otherwise treat an unverified request as merely lacking metadata.
+    Route::post('/unprotected', fn (Request $request) => VerifiedWebhook::fromRequestOrFail($request)->json());
+
+    $this->withoutExceptionHandling();
+
+    expect(fn () => $this->postJson('/unprotected', ['event' => 'ping']))
+        ->toThrow(LogicException::class, 'has not been proven authentic');
+});
+
+it('still allows the nullable accessor for a caller that genuinely handles it', function () {
+    Route::post('/optional', fn (Request $request) => [
+        'verified' => VerifiedWebhook::fromRequest($request) !== null,
+    ]);
+
+    $this->postJson('/optional', ['event' => 'ping'])->assertJson(['verified' => false]);
+});

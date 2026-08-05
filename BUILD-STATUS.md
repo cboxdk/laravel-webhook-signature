@@ -11,7 +11,7 @@ All green as of the last commit:
 |---|---|
 | `pint --test` | pass |
 | `phpstan analyse` (level max, larastan) | pass, no baseline, no ignores |
-| `pest` | 168 passed, including architecture rules |
+| `pest` | 178 passed, including architecture rules |
 | `composer audit --no-dev` | no advisories |
 | `composer license-check` | 73 production dependencies, all permissive |
 | `composer sbom` | CycloneDX 1.5, committed, not stale |

@@ -6,6 +6,7 @@ namespace Cbox\WebhookSignature;
 
 use Cbox\WebhookSignature\Clock\SystemClock;
 use Cbox\WebhookSignature\Console\SignWebhookCommand;
+use Cbox\WebhookSignature\Console\VerifyWebhookCommand;
 use Cbox\WebhookSignature\Contracts\Clock;
 use Cbox\WebhookSignature\Contracts\ReplayGuard;
 use Cbox\WebhookSignature\Contracts\SchemeRegistry;
@@ -100,7 +101,7 @@ class WebhookSignatureServiceProvider extends ServiceProvider
         $this->registerHttpMacro();
 
         if ($this->app->runningInConsole()) {
-            $this->commands([SignWebhookCommand::class]);
+            $this->commands([SignWebhookCommand::class, VerifyWebhookCommand::class]);
         }
     }
 

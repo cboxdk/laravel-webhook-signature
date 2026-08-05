@@ -132,10 +132,14 @@ Http::webhookSignature('outbound')->post($subscriber->url, $payload);
 Registered only if nothing else has claimed the name, so an application macro of the same
 name keeps precedence.
 
-### Console command
+### Console commands
 
 `php artisan webhook:sign {endpoint}` prints the headers — or, with `--curl`, a runnable
 command — for a payload signed with the endpoint's real secret.
+
+`php artisan webhook:verify {endpoint}` takes a delivery you actually received and explains
+the outcome, distinguishing a stale delivery from a forged one. See
+[debugging a failed verification](../cookbook/debugging.md).
 
 ### Facade
 

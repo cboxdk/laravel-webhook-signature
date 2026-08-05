@@ -6,6 +6,40 @@ description: The five real causes, in the order they actually occur, and how to 
 
 # Debugging a failed verification
 
+## Start here: ask the package
+
+```bash
+php artisan webhook:verify github \
+    --file=captured-body.json \
+    --header='X-Hub-Signature-256: sha256=…'
+```
+
+Paste the body and headers of the delivery that was refused, and it will tell you the
+typed reason plus what usually causes it. Headers can also come from a file — one
+`Name: value` per line, which is what copying them out of a provider's delivery log gives
+you — with `--headers=headers.txt`.
+
+The reason this beats re-deriving the signature by hand: a captured delivery has always
+aged out of its freshness window by the time it reaches your terminal, so a naive re-check
+reports `stale_timestamp` and tells you nothing about whether the signature was ever valid.
+The command notices that, re-checks with the window disabled, and says which of the two you
+are looking at:
+
+```
+Refused: The timestamp is older than the tolerance window. (stale_timestamp)
+
+  The signature itself is valid — only the freshness window rejected it.
+  Signed at 1735689600, which is 86400 seconds ago.
+```
+
+That is a clock problem. If instead it reports that the signature does not verify even with
+the window disabled, the timestamp was never the issue and you are looking at one of the
+five causes below.
+
+Use `--at=<unix timestamp>` to evaluate the delivery at the moment it was signed.
+
+## Reading the failure reason
+
 Start with the failure reason. Every refusal carries one, and it narrows the search
 immediately:
 
@@ -95,6 +129,21 @@ php artisan webhook:sign github --body='{"action":"opened"}' --curl
 Signs with the endpoint's real secret and prints a runnable curl command. If that verifies
 against your local route and the provider's delivery does not, the difference is in
 transport or configuration rather than in the signing.
+
+## Watch it happen in production
+
+Refusals are announced as events, so you do not have to reproduce anything to see the
+pattern:
+
+```php
+Event::listen(fn (WebhookRefused $e) => Log::warning('webhook refused', [
+    'endpoint' => $e->endpoint,
+    'reason' => $e->reason->value,
+]));
+```
+
+See [events](../extension-points/events.md). A spike of one reason is usually more
+informative than any single failed delivery.
 
 ## Confirm the control still works
 
